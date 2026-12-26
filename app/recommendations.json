@@ -1,0 +1,315 @@
+{
+  "disclaimer": "This is automated, general guidance based on a leaf photo, not a diagnosis. Always follow the product label and local regulations, and confirm with a local agriculture extension officer before spraying.",
+  "healthy": {
+    "id": "healthy",
+    "name": "Healthy",
+    "type": "none",
+    "severity": "none",
+    "description": "No visible signs of disease were detected on this leaf.",
+    "actions": [
+      "Keep monitoring plants weekly, checking the undersides of leaves too.",
+      "Maintain balanced watering and fertilisation.",
+      "Remove fallen leaves and plant debris to keep the field clean."
+    ],
+    "prevention": []
+  },
+  "default": {
+    "id": "unknown",
+    "type": "unknown",
+    "severity": "moderate",
+    "description": "This condition is not yet in the advice database.",
+    "actions": [
+      "Separate the affected plant from healthy ones if possible.",
+      "Take clear photos of the leaf (top and underside) and the whole plant.",
+      "Ask a local agriculture extension officer or plant clinic to confirm the problem."
+    ],
+    "prevention": []
+  },
+  "conditions": [
+    {
+      "id": "late_blight",
+      "match": ["lateblight"],
+      "name": "Late Blight",
+      "type": "oomycete (water mould)",
+      "severity": "high",
+      "description": "Water-soaked, dark lesions that can show white fuzzy growth underneath in humid weather. It spreads very fast in cool, wet conditions and can destroy a crop within days.",
+      "actions": [
+        "Remove and destroy infected plants or leaves right away. Do not compost them.",
+        "Apply a fungicide that is labelled for late blight on this crop, following the label's rate and interval.",
+        "Avoid overhead watering and water early in the day so leaves dry quickly.",
+        "Check neighbouring plants and fields daily while the weather stays wet."
+      ],
+      "prevention": ["Use certified disease-free seed or tubers.", "Destroy volunteer plants and cull piles.", "Choose resistant varieties where available."]
+    },
+    {
+      "id": "early_blight",
+      "match": ["earlyblight"],
+      "name": "Early Blight",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Brown spots with concentric rings (a target pattern), usually starting on older, lower leaves and often surrounded by yellowing.",
+      "actions": [
+        "Remove affected lower leaves and dispose of them away from the field.",
+        "Water at the base of the plant and mulch to stop soil splashing onto leaves.",
+        "If it keeps spreading, apply a fungicide labelled for early blight on this crop (for example a protectant such as a copper-based product, as the label allows).",
+        "Avoid working in the field when plants are wet."
+      ],
+      "prevention": ["Rotate crops (2-3 years away from tomato, potato and related crops).", "Space plants for airflow.", "Keep plants well fed; stressed plants are more susceptible."]
+    },
+    {
+      "id": "northern_leaf_blight",
+      "match": ["northernleafblight"],
+      "name": "Northern Leaf Blight",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Long, cigar-shaped grey-green to tan lesions on corn leaves. Severe, early infection can reduce yield.",
+      "actions": [
+        "Scout the field and note how far up the plant the lesions have spread.",
+        "If infection is heavy before or around tasselling, ask your extension officer whether a labelled fungicide is worthwhile.",
+        "Plan to bury or break down crop residue after harvest."
+      ],
+      "prevention": ["Plant resistant hybrids.", "Rotate with non-cereal crops.", "Manage residue where the fungus overwinters."]
+    },
+    {
+      "id": "gray_leaf_spot",
+      "match": ["cercospora", "grayleafspot"],
+      "name": "Cercospora / Gray Leaf Spot",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Narrow, rectangular grey to tan lesions that run parallel to the leaf veins. Favoured by warm, humid weather and corn residue.",
+      "actions": [
+        "Scout fields in humid weather, especially lower and middle leaves.",
+        "If lesions are climbing toward the ear leaf, ask your extension officer about a labelled fungicide.",
+        "Manage residue after harvest."
+      ],
+      "prevention": ["Plant tolerant hybrids.", "Rotate crops.", "Avoid continuous corn in the same field."]
+    },
+    {
+      "id": "common_rust",
+      "match": ["commonrust"],
+      "name": "Common Rust",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Small, reddish-brown, powdery pustules on both sides of the leaf. It is often mild but can be damaging on susceptible varieties in cool, humid weather.",
+      "actions": [
+        "Monitor how many leaves are affected and whether it is spreading.",
+        "Treat only if infection is heavy and early; ask your extension officer about a labelled fungicide.",
+        "Remove crop residue after harvest."
+      ],
+      "prevention": ["Plant resistant hybrids.", "Sow early to avoid peak rust periods."]
+    },
+    {
+      "id": "isariopsis_leaf_blight",
+      "match": ["isariopsis"],
+      "name": "Leaf Blight (Isariopsis Leaf Spot)",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Angular dark brown spots on grape leaves that can merge and cause early leaf drop late in the season.",
+      "actions": [
+        "Remove and destroy infected and fallen leaves.",
+        "Open up the canopy by pruning and training for better airflow.",
+        "Ask your extension officer about a fungicide programme labelled for grape leaf spots."
+      ],
+      "prevention": ["Keep the vineyard floor clean of leaf litter.", "Avoid excess nitrogen that creates dense canopies."]
+    },
+    {
+      "id": "black_rot",
+      "match": ["blackrot"],
+      "name": "Black Rot",
+      "type": "fungal",
+      "severity": "high",
+      "description": "Brown leaf spots with dark margins, often with tiny black dots in the centre, and shrivelled black mummified fruit.",
+      "actions": [
+        "Prune out infected shoots and remove mummified fruit and fallen leaves.",
+        "Improve air circulation by pruning and spacing.",
+        "Apply a protectant fungicide labelled for black rot on this crop during the susceptible growth stages, per the label."
+      ],
+      "prevention": ["Sanitation: remove mummies from the plant and the ground each season.", "Avoid overhead irrigation."]
+    },
+    {
+      "id": "esca",
+      "match": ["blackmeasles"],
+      "name": "Esca (Black Measles)",
+      "type": "fungal (trunk disease)",
+      "severity": "high",
+      "description": "Yellow and brown 'tiger-stripe' patterns between leaf veins, with dark spots on berries. It is a trunk disease and there is no cure once a vine is infected.",
+      "actions": [
+        "Mark affected vines and prune out infected wood during dry weather.",
+        "Disinfect pruning tools between vines.",
+        "Remove and burn badly affected vines and wood rather than leaving them in the vineyard.",
+        "Ask an extension officer about wound-protection products for pruning cuts."
+      ],
+      "prevention": ["Prune in dry weather and protect large wounds.", "Use clean, certified planting material."]
+    },
+    {
+      "id": "apple_scab",
+      "match": ["applescab"],
+      "name": "Apple Scab",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Olive-green to brown velvety spots on leaves that turn dark and scabby, and rough lesions on fruit.",
+      "actions": [
+        "Rake up and destroy fallen leaves, which carry the fungus through winter.",
+        "Prune to open the canopy so leaves dry faster.",
+        "Ask your extension officer about a fungicide schedule labelled for apple scab, which usually starts early in the season."
+      ],
+      "prevention": ["Plant scab-resistant varieties.", "Remove leaf litter every autumn."]
+    },
+    {
+      "id": "cedar_apple_rust",
+      "match": ["cedarapplerust"],
+      "name": "Cedar Apple Rust",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Bright yellow-orange spots on apple leaves, often with small tube-like structures underneath. The fungus alternates between apple and juniper/cedar trees.",
+      "actions": [
+        "Remove nearby juniper or cedar hosts if practical.",
+        "Ask your extension officer about a labelled fungicide and the correct spring timing.",
+        "Remove heavily infected leaves where possible."
+      ],
+      "prevention": ["Choose rust-resistant apple varieties.", "Keep apples away from junipers where you can."]
+    },
+    {
+      "id": "powdery_mildew",
+      "match": ["powderymildew"],
+      "name": "Powdery Mildew",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "A white to grey powdery coating on leaves and shoots, which can cause curling and stunted growth.",
+      "actions": [
+        "Remove and destroy badly affected leaves and shoots.",
+        "Improve airflow by pruning and spacing, and avoid excess nitrogen.",
+        "Apply a fungicide labelled for powdery mildew on this crop (sulphur-based products are common), following the label and temperature limits."
+      ],
+      "prevention": ["Plant resistant varieties.", "Water in the morning at the base of the plant."]
+    },
+    {
+      "id": "bacterial_spot",
+      "match": ["bacterialspot"],
+      "name": "Bacterial Spot",
+      "type": "bacterial",
+      "severity": "moderate",
+      "description": "Small, dark, water-soaked spots that may have a yellow halo, sometimes with leaf drop and rough spots on fruit. It spreads in warm, wet weather and by splashing water.",
+      "actions": [
+        "Remove badly infected leaves and avoid handling plants while they are wet.",
+        "Avoid overhead irrigation.",
+        "A copper-based bactericide labelled for this crop can slow spread but will not cure it; follow the label.",
+        "Clear plant debris after harvest."
+      ],
+      "prevention": ["Use disease-free seed or transplants.", "Rotate crops for at least a year or two.", "Disinfect tools and stakes."]
+    },
+    {
+      "id": "citrus_greening",
+      "match": ["haunglongbing", "citrusgreening"],
+      "name": "Citrus Greening (Huanglongbing)",
+      "type": "bacterial (insect-spread)",
+      "severity": "high",
+      "description": "Blotchy yellow leaf mottling, lopsided bitter fruit and tree decline. It is spread by the Asian citrus psyllid and has no cure.",
+      "actions": [
+        "Report suspected cases to your local agriculture authority, as this disease is often regulated.",
+        "Follow official advice on removing infected trees to protect the rest of the grove.",
+        "Control psyllids with locally recommended methods."
+      ],
+      "prevention": ["Plant only certified disease-free nursery stock.", "Scout for psyllids regularly."]
+    },
+    {
+      "id": "leaf_mold",
+      "match": ["leafmold"],
+      "name": "Leaf Mold",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Pale yellow patches on the upper leaf surface with olive-green to grey mould underneath. It is common in humid greenhouses and tunnels.",
+      "actions": [
+        "Lower humidity: ventilate and space plants.",
+        "Remove infected leaves and avoid wetting foliage.",
+        "If needed, apply a fungicide labelled for leaf mold on this crop."
+      ],
+      "prevention": ["Grow resistant varieties.", "Keep greenhouse humidity low and air moving."]
+    },
+    {
+      "id": "septoria_leaf_spot",
+      "match": ["septoria"],
+      "name": "Septoria Leaf Spot",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Many small circular spots with grey centres and dark borders, often with tiny black specks, starting on lower leaves.",
+      "actions": [
+        "Remove infected lower leaves.",
+        "Mulch and water at the base to prevent soil splash.",
+        "If spread continues, apply a fungicide labelled for Septoria on this crop."
+      ],
+      "prevention": ["Rotate crops for 2-3 years.", "Clear plant debris at season end.", "Stake plants for airflow."]
+    },
+    {
+      "id": "spider_mites",
+      "match": ["spidermite"],
+      "name": "Spider Mites",
+      "type": "pest",
+      "severity": "moderate",
+      "description": "Tiny pests that cause fine yellow stippling on leaves and sometimes fine webbing underneath. Worst in hot, dry weather.",
+      "actions": [
+        "Check the underside of leaves with a hand lens to confirm mites.",
+        "Wash plants with a strong water spray, or use insecticidal soap or a miticide labelled for this crop.",
+        "Avoid broad-spectrum insecticides that kill the mites' natural predators.",
+        "Keep plants well watered; drought stress makes outbreaks worse."
+      ],
+      "prevention": ["Monitor weekly in hot, dry spells.", "Keep dust down around plants."]
+    },
+    {
+      "id": "target_spot",
+      "match": ["targetspot"],
+      "name": "Target Spot",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Brown spots with concentric rings and a yellow margin on leaves, and sometimes on stems and fruit.",
+      "actions": [
+        "Remove infected leaves and plant debris.",
+        "Improve airflow by pruning and spacing.",
+        "If it keeps spreading, apply a fungicide labelled for target spot on this crop."
+      ],
+      "prevention": ["Rotate crops.", "Avoid overhead watering."]
+    },
+    {
+      "id": "yellow_leaf_curl_virus",
+      "match": ["yellowleafcurl"],
+      "name": "Yellow Leaf Curl Virus",
+      "type": "viral (whitefly-spread)",
+      "severity": "high",
+      "description": "Leaves curl upward and turn yellow, and plants are stunted with poor fruit set. It is spread by whiteflies and has no cure.",
+      "actions": [
+        "Remove and destroy infected plants so they do not act as a source of virus.",
+        "Control whiteflies with nets, sticky traps and locally labelled treatments.",
+        "Check nearby plants and weeds that may host whiteflies."
+      ],
+      "prevention": ["Use virus-resistant varieties and insect-proof nurseries.", "Use reflective mulch.", "Plant clean seedlings."]
+    },
+    {
+      "id": "mosaic_virus",
+      "match": ["mosaicvirus"],
+      "name": "Mosaic Virus",
+      "type": "viral",
+      "severity": "high",
+      "description": "Mottled light and dark green patches, distorted or fern-like leaves and stunted growth. The virus spreads easily on hands, tools and seed and has no cure.",
+      "actions": [
+        "Remove and destroy infected plants. Do not compost them.",
+        "Wash hands with soap and disinfect tools after handling plants.",
+        "Do not handle tobacco products before touching plants."
+      ],
+      "prevention": ["Use certified seed and resistant varieties.", "Control weeds around the field."]
+    },
+    {
+      "id": "leaf_scorch",
+      "match": ["leafscorch"],
+      "name": "Leaf Scorch",
+      "type": "fungal",
+      "severity": "moderate",
+      "description": "Many small purple spots that enlarge and merge so leaves look scorched, which weakens the plant over time.",
+      "actions": [
+        "Remove old and infected leaves and clear them from the bed.",
+        "Water at the base and avoid wetting leaves.",
+        "If needed, ask your extension officer about a fungicide labelled for leaf scorch."
+      ],
+      "prevention": ["Plant resistant varieties.", "Space plants for airflow and renovate beds after harvest."]
+    }
+  ]
+}

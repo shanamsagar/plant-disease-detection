@@ -3,14 +3,21 @@
 Run locally:  streamlit run app/app.py
 Override the model file with the MODEL_PATH environment variable.
 """
+import hashlib
 import json
 import os
+import shutil
 import sys
+import tempfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 import numpy as np
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 import tensorflow as tf
 from PIL import Image, ImageOps
 
@@ -35,16 +42,58 @@ def default_model_path():
     return found[0] if found else models / "best.keras"
 
 
+@st.cache_resource(show_spinner="Downloading model...")
+def download_model(model_url):
+    """Download a release asset once and cache it in the system temp directory."""
+    digest = hashlib.sha256(model_url.encode("utf-8")).hexdigest()[:16]
+    model_path = Path(tempfile.gettempdir()) / f"plant-disease-{digest}.keras"
+    if model_path.is_file() and model_path.stat().st_size > 0:
+        return model_path
+
+    with tempfile.NamedTemporaryFile(
+        dir=model_path.parent, prefix=f"{model_path.name}.", delete=False
+    ) as temporary_file:
+        temporary_path = Path(temporary_file.name)
+    try:
+        with temporary_path.open("wb") as output:
+            with urllib.request.urlopen(model_url, timeout=120) as response:
+                shutil.copyfileobj(response, output)
+        if temporary_path.stat().st_size == 0:
+            raise ValueError("The downloaded model file is empty.")
+        temporary_path.replace(model_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return model_path
+
+
 MODEL_PATH = default_model_path()
+CLASS_NAMES_PATH = MODEL_PATH.parent / "class_names.json"
 LOW_CONFIDENCE = 0.60
 
 st.set_page_config(page_title="Plant Disease Detector", page_icon="🌿", layout="centered")
+
+try:
+    MODEL_URL = st.secrets.get("MODEL_URL")
+except StreamlitSecretNotFoundError:
+    MODEL_URL = None
+
+if not os.environ.get("MODEL_PATH") and MODEL_URL is not None:
+    parsed_model_url = urlparse(MODEL_URL) if isinstance(MODEL_URL, str) else None
+    if parsed_model_url is None or parsed_model_url.scheme != "https" or not parsed_model_url.netloc:
+        st.error("MODEL_URL must be an HTTPS URL.")
+        st.stop()
+    try:
+        MODEL_PATH = download_model(MODEL_URL)
+        CLASS_NAMES_PATH = ROOT / "models" / "class_names.json"
+    except (OSError, ValueError, urllib.error.URLError) as error:
+        st.error(f"Could not download the model from MODEL_URL: {error}")
+        st.stop()
 
 
 @st.cache_resource(show_spinner="Loading model...")
 def load_assets():
     model = tf.keras.models.load_model(MODEL_PATH)
-    class_names = json.loads((MODEL_PATH.parent / "class_names.json").read_text())
+    class_names = json.loads(CLASS_NAMES_PATH.read_text())
     db = load_db(Path(__file__).parent / "recommendations.json")
     model(np.zeros((1, *pp.IMG_SIZE, 3), dtype="float32"), training=False)  # warm-up
     return model, class_names, db
@@ -62,8 +111,8 @@ def pretty(name):
     return name.replace("___", " - ").replace("__", " - ").replace("_", " ").strip()
 
 
-if not MODEL_PATH.exists() or not (MODEL_PATH.parent / "class_names.json").exists():
-    st.error(f"Model files not found. Expected {MODEL_PATH} and class_names.json next to it. "
+if not MODEL_PATH.exists() or not CLASS_NAMES_PATH.exists():
+    st.error(f"Model files not found. Expected {MODEL_PATH} and {CLASS_NAMES_PATH}. "
              "Train a model first (see README) or set the MODEL_PATH environment variable.")
     st.stop()
 

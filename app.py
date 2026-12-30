@@ -1,7 +1,5 @@
 import json
 import os
-import urllib.request
-import urllib.error
 from pathlib import Path
 
 import cv2
@@ -25,98 +23,11 @@ RECOMMENDATIONS = {
 st.set_page_config(page_title="LeafGuard Dashboard", page_icon="🌿", layout="wide")
 
 
-def get_model_url() -> str:
-    if "MODEL_URL" in st.secrets:
-        return str(st.secrets["MODEL_URL"]).strip()
-    return os.getenv("MODEL_URL", "").strip()
-
-
-OWNER, REPO = "shanamsagar", "plant-disease-detection"
-TAG, ASSET_NAME = "v1.0.0", "best.weights.h5"
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-def download_private_asset(token: str, dest: Path, tmp: Path) -> None:
-    api = f"https://api.github.com/repos/{OWNER}/{REPO}"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "LeafGuard-Streamlit",
-    }
-
-    release_req = urllib.request.Request(
-        f"{api}/releases/tags/{TAG}", headers=headers
-    )
-    with urllib.request.urlopen(release_req, timeout=60) as response:
-        assets = json.load(response)["assets"]
-    asset = next((item for item in assets if item["name"] == ASSET_NAME), None)
-    if asset is None:
-        raise RuntimeError(
-            f"Asset {ASSET_NAME!r} not found in release {TAG}; "
-            f"found: {[item['name'] for item in assets]}"
-        )
-
-    headers["Accept"] = "application/octet-stream"
-    asset_req = urllib.request.Request(
-        f"{api}/releases/assets/{asset['id']}", headers=headers
-    )
-    opener = urllib.request.build_opener(_NoRedirect)
-    try:
-        with opener.open(asset_req, timeout=60) as response:
-            data = response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code not in (301, 302, 303, 307, 308):
-            raise
-        location = exc.headers["Location"]
-        with urllib.request.urlopen(location, timeout=120) as response:
-            data = response.read()
-
-    tmp.write_bytes(data)
-    tmp.replace(dest)
+WEIGHTS_PATH = Path(__file__).parent / "models" / "best.weights.h5"
 
 
 @st.cache_resource(show_spinner="Loading MobileNetV2 weights...")
 def load_weights_model() -> keras.Model:
-    url = get_model_url()
-    token = (
-        st.secrets.get("GITHUB_TOKEN")
-        if "GITHUB_TOKEN" in st.secrets
-        else os.getenv("GITHUB_TOKEN", "")
-    )
-    token = str(token).strip()
-    weights_path = Path("/tmp/best.weights.h5")
-    tmp_path = Path("/tmp/best.weights.h5.part")
-
-    if url and not weights_path.exists():
-        try:
-            if token:
-                download_private_asset(token, weights_path, tmp_path)
-            else:
-                req = urllib.request.Request(
-                    url, headers={"User-Agent": "LeafGuard-Streamlit"}
-                )
-                with urllib.request.urlopen(req, timeout=60) as response:
-                    tmp_path.write_bytes(response.read())
-                tmp_path.replace(weights_path)
-        except urllib.error.HTTPError as exc:
-            tmp_path.unlink(missing_ok=True)
-            st.error(
-                f"Failed to download weights: HTTP {exc.code} from {exc.url}"
-            )
-            st.stop()
-        except (urllib.error.URLError, TimeoutError, StopIteration, KeyError) as exc:
-            tmp_path.unlink(missing_ok=True)
-            st.error(f"Failed to download weights: {exc!r}")
-            st.stop()
-        except RuntimeError as exc:
-            tmp_path.unlink(missing_ok=True)
-            st.error(f"Failed to download weights: {exc}")
-            st.stop()
-
     inputs = keras.Input(shape=(224, 224, 3))
     base = keras.applications.MobileNetV2(
         include_top=False, weights=None, input_tensor=inputs, name="mobilenetv2_base"
@@ -125,12 +36,10 @@ def load_weights_model() -> keras.Model:
     x = layers.Dropout(0.2)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
     model = keras.Model(inputs, outputs)
-    if not weights_path.exists():
-        st.error(
-            "Model weights are missing; check the weights URL and GITHUB_TOKEN."
-        )
+    if not WEIGHTS_PATH.exists():
+        st.error(f"Model weights not found at {WEIGHTS_PATH}")
         st.stop()
-    model.load_weights(str(weights_path))
+    model.load_weights(str(WEIGHTS_PATH))
     return model
 
 
@@ -157,13 +66,6 @@ def make_gradcam_overlay(model: keras.Model, rgb_img: np.ndarray, class_idx: int
 
 with st.sidebar:
     st.title("🌿 LeafGuard")
-    token = (
-        st.secrets.get("GITHUB_TOKEN")
-        if "GITHUB_TOKEN" in st.secrets
-        else os.getenv("GITHUB_TOKEN", "")
-    )
-    token = str(token).strip()
-    st.sidebar.write("Token found:", bool(token), "length:", len(token))
     alpha = st.slider("Grad-CAM Overlay Opacity", 0.1, 0.9, 0.45, 0.05)
     uploaded = st.file_uploader("Upload Leaf Image", type=["jpg", "jpeg", "png"])
 

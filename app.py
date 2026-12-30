@@ -102,6 +102,11 @@ def load_weights_model() -> keras.Model:
                 with urllib.request.urlopen(req, timeout=60) as response:
                     tmp_path.write_bytes(response.read())
                 tmp_path.replace(weights_path)
+        except urllib.error.HTTPError as exc:
+            tmp_path.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"Failed to download weights: HTTP {exc.code} from {exc.url}"
+            ) from exc
         except (urllib.error.URLError, TimeoutError, StopIteration, KeyError) as exc:
             tmp_path.unlink(missing_ok=True)
             raise RuntimeError(f"Failed to download weights: {exc!r}") from exc

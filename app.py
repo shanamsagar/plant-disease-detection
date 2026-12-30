@@ -25,15 +25,51 @@ RECOMMENDATIONS = {
 st.set_page_config(page_title="LeafGuard Dashboard", page_icon="🌿", layout="wide")
 
 
-def get_model_url() -> str:
-    if "MODEL_URL" in st.secrets:
-        return str(st.secrets["MODEL_URL"]).strip()
-    return os.getenv("MODEL_URL", "").strip()
+OWNER, REPO = "shanamsagar", "plant-disease-detection"
+TAG, ASSET_NAME = "v1.0.0", "best.weights.h5"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def download_private_asset(token: str, dest: Path, tmp: Path) -> None:
+    api = f"https://api.github.com/repos/{OWNER}/{REPO}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "LeafGuard-Streamlit",
+    }
+
+    release_req = urllib.request.Request(
+        f"{api}/releases/tags/{TAG}", headers=headers
+    )
+    with urllib.request.urlopen(release_req, timeout=60) as response:
+        assets = json.load(response)["assets"]
+    asset = next(item for item in assets if item["name"] == ASSET_NAME)
+
+    headers["Accept"] = "application/octet-stream"
+    asset_req = urllib.request.Request(
+        f"{api}/releases/assets/{asset['id']}", headers=headers
+    )
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(asset_req, timeout=60) as response:
+            data = response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (301, 302, 303, 307, 308):
+            raise
+        location = exc.headers["Location"]
+        with urllib.request.urlopen(location, timeout=120) as response:
+            data = response.read()
+
+    tmp.write_bytes(data)
+    tmp.replace(dest)
 
 
 @st.cache_resource(show_spinner="Loading MobileNetV2 weights...")
 def load_weights_model() -> keras.Model:
-    url = get_model_url()
     token = (
         st.secrets.get("GITHUB_TOKEN")
         if "GITHUB_TOKEN" in st.secrets
@@ -43,18 +79,22 @@ def load_weights_model() -> keras.Model:
     weights_path = Path("/tmp/best.weights.h5")
     tmp_path = Path("/tmp/best.weights.h5.part")
 
-    if url and not weights_path.exists():
-        headers = {"User-Agent": "LeafGuard-Streamlit"}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(url, headers=headers)
+    if not weights_path.exists():
+        if not token:
+            raise RuntimeError(
+                "GITHUB_TOKEN is required to download best.weights.h5 "
+                "from the private GitHub release."
+            )
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as out:
-                out.write(resp.read())
-            tmp_path.replace(weights_path)
+            download_private_asset(token, weights_path, tmp_path)
         except urllib.error.HTTPError as exc:
             tmp_path.unlink(missing_ok=True)
-            raise RuntimeError(f"Failed to download weights (HTTP {exc.code}) from {url}") from exc
+            release_url = (
+                f"https://api.github.com/repos/{OWNER}/{REPO}/releases/tags/{TAG}"
+            )
+            raise RuntimeError(
+                f"Failed to download weights (HTTP {exc.code}) from {release_url}"
+            ) from exc
 
     inputs = keras.Input(shape=(224, 224, 3))
     base = keras.applications.MobileNetV2(

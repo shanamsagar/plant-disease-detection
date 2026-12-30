@@ -25,6 +25,12 @@ RECOMMENDATIONS = {
 st.set_page_config(page_title="LeafGuard Dashboard", page_icon="🌿", layout="wide")
 
 
+def get_model_url() -> str:
+    if "MODEL_URL" in st.secrets:
+        return str(st.secrets["MODEL_URL"]).strip()
+    return os.getenv("MODEL_URL", "").strip()
+
+
 OWNER, REPO = "shanamsagar", "plant-disease-detection"
 TAG, ASSET_NAME = "v1.0.0", "best.weights.h5"
 
@@ -70,6 +76,7 @@ def download_private_asset(token: str, dest: Path, tmp: Path) -> None:
 
 @st.cache_resource(show_spinner="Loading MobileNetV2 weights...")
 def load_weights_model() -> keras.Model:
+    url = get_model_url()
     token = (
         st.secrets.get("GITHUB_TOKEN")
         if "GITHUB_TOKEN" in st.secrets
@@ -79,22 +86,20 @@ def load_weights_model() -> keras.Model:
     weights_path = Path("/tmp/best.weights.h5")
     tmp_path = Path("/tmp/best.weights.h5.part")
 
-    if not weights_path.exists():
-        if not token:
-            raise RuntimeError(
-                "GITHUB_TOKEN is required to download best.weights.h5 "
-                "from the private GitHub release."
-            )
+    if url and not weights_path.exists():
         try:
-            download_private_asset(token, weights_path, tmp_path)
-        except urllib.error.HTTPError as exc:
+            if token:
+                download_private_asset(token, weights_path, tmp_path)
+            else:
+                req = urllib.request.Request(
+                    url, headers={"User-Agent": "LeafGuard-Streamlit"}
+                )
+                with urllib.request.urlopen(req, timeout=60) as response:
+                    tmp_path.write_bytes(response.read())
+                tmp_path.replace(weights_path)
+        except (urllib.error.HTTPError, StopIteration, KeyError) as exc:
             tmp_path.unlink(missing_ok=True)
-            release_url = (
-                f"https://api.github.com/repos/{OWNER}/{REPO}/releases/tags/{TAG}"
-            )
-            raise RuntimeError(
-                f"Failed to download weights (HTTP {exc.code}) from {release_url}"
-            ) from exc
+            raise RuntimeError(f"Failed to download weights: {exc!r}") from exc
 
     inputs = keras.Input(shape=(224, 224, 3))
     base = keras.applications.MobileNetV2(

@@ -1,6 +1,7 @@
 import json
 import os
 import urllib.request
+import urllib.error
 from pathlib import Path
 
 import cv2
@@ -33,12 +34,32 @@ def get_model_url() -> str:
 @st.cache_resource(show_spinner="Loading MobileNetV2 weights...")
 def load_weights_model() -> keras.Model:
     url = get_model_url()
+    token = (
+        st.secrets.get("GITHUB_TOKEN")
+        if "GITHUB_TOKEN" in st.secrets
+        else os.getenv("GITHUB_TOKEN", "")
+    )
+    token = str(token).strip()
     weights_path = Path("/tmp/best.weights.h5")
+    tmp_path = Path("/tmp/best.weights.h5.part")
+
     if url and not weights_path.exists():
-        urllib.request.urlretrieve(url, weights_path)
+        headers = {"User-Agent": "LeafGuard-Streamlit"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as out:
+                out.write(resp.read())
+            tmp_path.replace(weights_path)
+        except urllib.error.HTTPError as exc:
+            tmp_path.unlink(missing_ok=True)
+            raise RuntimeError(f"Failed to download weights (HTTP {exc.code}) from {url}") from exc
 
     inputs = keras.Input(shape=(224, 224, 3))
-    base = keras.applications.MobileNetV2(include_top=False, weights=None, input_tensor=inputs, name="mobilenetv2_base")
+    base = keras.applications.MobileNetV2(
+        include_top=False, weights=None, input_tensor=inputs, name="mobilenetv2_base"
+    )
     x = layers.GlobalAveragePooling2D()(base.output)
     x = layers.Dropout(0.2)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)

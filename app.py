@@ -150,6 +150,13 @@ def make_gradcam_overlay(model: keras.Model, rgb_img: np.ndarray, class_idx: int
 
 with st.sidebar:
     st.title("🌿 LeafGuard")
+    token = (
+        st.secrets.get("GITHUB_TOKEN")
+        if "GITHUB_TOKEN" in st.secrets
+        else os.getenv("GITHUB_TOKEN", "")
+    )
+    token = str(token).strip()
+    st.sidebar.write("Token found:", bool(token), "length:", len(token))
     alpha = st.slider("Grad-CAM Overlay Opacity", 0.1, 0.9, 0.45, 0.05)
     uploaded = st.file_uploader("Upload Leaf Image", type=["jpg", "jpeg", "png"])
 

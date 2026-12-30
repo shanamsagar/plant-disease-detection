@@ -104,12 +104,18 @@ def load_weights_model() -> keras.Model:
                 tmp_path.replace(weights_path)
         except urllib.error.HTTPError as exc:
             tmp_path.unlink(missing_ok=True)
-            raise RuntimeError(
+            st.error(
                 f"Failed to download weights: HTTP {exc.code} from {exc.url}"
-            ) from exc
+            )
+            st.stop()
         except (urllib.error.URLError, TimeoutError, StopIteration, KeyError) as exc:
             tmp_path.unlink(missing_ok=True)
-            raise RuntimeError(f"Failed to download weights: {exc!r}") from exc
+            st.error(f"Failed to download weights: {exc!r}")
+            st.stop()
+        except RuntimeError as exc:
+            tmp_path.unlink(missing_ok=True)
+            st.error(f"Failed to download weights: {exc}")
+            st.stop()
 
     inputs = keras.Input(shape=(224, 224, 3))
     base = keras.applications.MobileNetV2(
@@ -120,9 +126,10 @@ def load_weights_model() -> keras.Model:
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
     model = keras.Model(inputs, outputs)
     if not weights_path.exists():
-        raise RuntimeError(
+        st.error(
             "Model weights are missing; check the weights URL and GITHUB_TOKEN."
         )
+        st.stop()
     model.load_weights(str(weights_path))
     return model
 

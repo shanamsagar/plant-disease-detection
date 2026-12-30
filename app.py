@@ -1,100 +1,117 @@
-import streamlit as st
-import tensorflow as tf
-import numpy as np
-import cv2
-import urllib.request
-from PIL import Image
-import os
 import json
+import os
+import urllib.request
+from pathlib import Path
 
-st.set_page_config(page_title="Plant Disease Detection", page_icon="🌱", layout="wide")
+import cv2
+import keras
+from keras import layers
+import numpy as np
+from PIL import Image
+import streamlit as st
 
-MODEL_PATH = "models/best.keras"
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+import tensorflow as tf  # noqa: E402
 
-CLASSES = ["Apple Scab", "Tomato Late Blight", "Corn Common Rust", "Healthy"]
+CLASSES = ["Apple Scab", "Corn Common Rust", "Tomato Late Blight", "Healthy"]
 RECOMMENDATIONS = {
-    "Apple Scab": "1. Remove and destroy fallen leaves in autumn. 2. Prune for airflow. 3. Apply a labeled fungicide early in the season if needed.",
-    "Corn Common Rust": "1. Favor resistant hybrids. 2. Scout early whorls. 3. Use targeted foliar fungicides only when threshold pressure warrants.",
-    "Tomato Late Blight": "1. Remove infected foliage immediately. 2. Avoid overhead watering. 3. Apply protectant fungicides before wet periods.",
-    "Healthy": "1. Maintain balanced watering and soil nutrition. 2. Keep monitoring leaves weekly for early lesions."
+    "Apple Scab": "1. Remove and destroy fallen leaves. 2. Prune canopy for airflow. 3. Apply labeled protectant sprays early.",
+    "Corn Common Rust": "1. Use resistant hybrids. 2. Scout early whorls. 3. Apply foliar fungicide only if thresholds are exceeded.",
+    "Tomato Late Blight": "1. Cull infected leaves immediately. 2. Avoid overhead irrigation. 3. Treat before prolonged wet weather.",
+    "Healthy": "1. Keep balanced watering and nutrition. 2. Inspect foliage weekly for early lesions.",
 }
 
-def download_model_if_needed():
-    model_path = MODEL_PATH
-    if not os.path.exists(model_path):
-        os.makedirs("models", exist_ok=True)
-        model_url = st.secrets.get("MODEL_URL")
-        if model_url:
-            try:
-                with st.spinner("Downloading 4-class model..."):
-                    urllib.request.urlretrieve(model_url, model_path)
-                st.success("Model downloaded successfully!")
-            except Exception as e:
-                st.error(f"Failed to download model: {e}")
-    return model_path
+st.set_page_config(page_title="LeafGuard Dashboard", page_icon="🌿", layout="wide")
 
-model_file_path = download_model_if_needed()
 
-@st.cache_resource
-def load_plant_model(path):
-    if os.path.exists(path) and os.path.getsize(path) > 1000:
-        try:
-            return tf.keras.models.load_model(path, compile=False)
-        except Exception as e:
-            st.error(f"Error loading model: {e}")
-    return None
+def get_model_url() -> str:
+    if "MODEL_URL" in st.secrets:
+        return str(st.secrets["MODEL_URL"]).strip()
+    return os.getenv("MODEL_URL", "").strip()
 
-model = load_plant_model(model_file_path)
-st.title("🌱 Plant Disease Diagnosis (4-Class Checkpoint)")
-uploaded_file = st.file_uploader("Upload leaf image...", type=["jpg", "jpeg", "png"])
 
-def make_grad_cam(model, image_batch, predicted_index):
-    conv_layer = None
-    for layer in reversed(model.layers):
-        if isinstance(layer, tf.keras.layers.Conv2D):
-            conv_layer = layer
-            break
-    if conv_layer is None:
-        return None
+@st.cache_resource(show_spinner="Loading MobileNetV2 weights...")
+def load_weights_model() -> keras.Model:
+    url = get_model_url()
+    weights_path = Path("/tmp/best.weights.h5")
+    if url and not weights_path.exists():
+        urllib.request.urlretrieve(url, weights_path)
 
-    grad_model = tf.keras.models.Model(
-        model.inputs,
-        [conv_layer.output, model.output],
-    )
+    inputs = keras.Input(shape=(224, 224, 3))
+    base = keras.applications.MobileNetV2(include_top=False, weights=None, input_tensor=inputs, name="mobilenetv2_base")
+    x = layers.GlobalAveragePooling2D()(base.output)
+    x = layers.Dropout(0.2)(x)
+    outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
+    model = keras.Model(inputs, outputs)
+    if weights_path.exists():
+        model.load_weights(str(weights_path))
+    return model
+
+
+def make_gradcam_overlay(model: keras.Model, rgb_img: np.ndarray, class_idx: int, alpha: float) -> np.ndarray:
+    last_conv = next(layer.name for layer in reversed(model.layers) if isinstance(layer, layers.Conv2D))
+    grad_model = keras.Model(model.inputs, [model.get_layer(last_conv).output, model.output])
+    batch = np.expand_dims(keras.applications.mobilenet_v2.preprocess_input(rgb_img.astype(np.float32)), 0)
+
     with tf.GradientTape() as tape:
-        conv_output, predictions = grad_model(image_batch, training=False)
-        target = predictions[:, predicted_index]
-    gradients = tape.gradient(target, conv_output)
-    pooled_gradients = tf.reduce_mean(gradients, axis=(0, 1, 2))
-    heatmap = tf.reduce_sum(conv_output[0] * pooled_gradients, axis=-1)
-    heatmap = tf.maximum(heatmap, 0)
-    heatmap /= tf.reduce_max(heatmap) + tf.keras.backend.epsilon()
-    heatmap = cv2.resize(heatmap.numpy(), (224, 224))
-    heatmap = np.uint8(255 * heatmap)
-    heatmap = cv2.applyColorMap(heatmap, cv2.COLORMAP_JET)
-    return cv2.cvtColor(heatmap, cv2.COLOR_BGR2RGB)
+        conv_outputs, predictions = grad_model(batch)
+        loss = predictions[:, class_idx]
 
-if uploaded_file is not None:
-    image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, caption="Uploaded Image", width=300)
-    if model is not None:
-        img_np = np.array(image)
-        img_resized = cv2.resize(img_np, (224, 224)) / 255.0
-        img_batch = np.expand_dims(img_resized, axis=0)
-        preds = model.predict(img_batch)
-        pred_idx = np.argmax(preds[0])
-        predicted_class = CLASSES[pred_idx]
-        confidence = preds[0][pred_idx]
-        st.success(f"Prediction: **{predicted_class}** with {confidence*100:.2f}% confidence.")
-        st.info(f"**Recommended Actions:**\n{RECOMMENDATIONS.get(predicted_class, '')}")
+    grads = tape.gradient(loss, conv_outputs)
+    pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
+    heatmap = tf.maximum(tf.reduce_sum(conv_outputs[0] * pooled_grads, axis=-1), 0)
+    denom = tf.math.reduce_max(heatmap)
+    heatmap = (heatmap / (denom + 1e-8)).numpy()
 
-        grad_cam = make_grad_cam(model, img_batch, pred_idx)
-        if grad_cam is not None:
-            base_image = cv2.resize(img_np[:, :, :3], (224, 224))
-            base_image = cv2.cvtColor(base_image, cv2.COLOR_RGB2BGR)
-            overlay = cv2.addWeighted(base_image, 0.6, grad_cam[:, :, ::-1], 0.4, 0)
-            overlay = cv2.cvtColor(overlay, cv2.COLOR_BGR2RGB)
-            st.subheader("Grad-CAM")
-            st.image(overlay, caption=f"Regions influencing {predicted_class}", use_container_width=True)
+    heatmap_color = cv2.applyColorMap(np.uint8(255 * heatmap), cv2.COLORMAP_JET)
+    heatmap_rgb = cv2.cvtColor(heatmap_color, cv2.COLOR_BGR2RGB)
+    heatmap_rgb = cv2.resize(heatmap_rgb, (rgb_img.shape[1], rgb_img.shape[0]))
+    return np.clip((1 - alpha) * rgb_img + alpha * heatmap_rgb, 0, 255).astype(np.uint8)
+
+
+with st.sidebar:
+    st.title("🌿 LeafGuard")
+    alpha = st.slider("Grad-CAM Overlay Opacity", 0.1, 0.9, 0.45, 0.05)
+    uploaded = st.file_uploader("Upload Leaf Image", type=["jpg", "jpeg", "png"])
+
+st.markdown("### Plant Disease Diagnostic Dashboard")
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Classes", "4")
+k2.metric("Resolution", "224 × 224")
+k3.metric("Backbone", "MobileNetV2")
+k4.metric("Explainability", "Grad-CAM")
+
+model = load_weights_model()
+
+if uploaded:
+    pil_img = Image.open(uploaded).convert("RGB").resize((224, 224))
+    rgb_img = np.asarray(pil_img, dtype=np.uint8)
+    batch = np.expand_dims(keras.applications.mobilenet_v2.preprocess_input(rgb_img.astype(np.float32)), 0)
+    probs = model.predict(batch, verbose=0)[0]
+    top_idx = int(np.argmax(probs))
+    label = CLASSES[top_idx]
+
+    tab_diag, tab_care, tab_meta = st.tabs(["Diagnosis & Grad-CAM", "Care Protocol", "Model Card"])
+    with tab_diag:
+        c_left, c_mid, c_right = st.columns([1, 1, 1.2])
+        c_left.image(rgb_img, caption="Original Leaf", use_container_width=True)
+        try:
+            overlay = make_gradcam_overlay(model, rgb_img, top_idx, alpha)
+            c_mid.image(overlay, caption="Grad-CAM Overlay", use_container_width=True)
+        except Exception as exc:
+            c_mid.warning(f"Grad-CAM fallback: {exc}")
+        c_right.metric("Prediction", label, f"{probs[top_idx]:.1%}")
+        for idx in np.argsort(-probs):
+            c_right.progress(float(probs[idx]), text=f"{CLASSES[idx]} — {probs[idx]:.1%}")
+    with tab_care:
+        st.info(RECOMMENDATIONS[label])
+        st.download_button(
+            "Download Diagnosis JSON",
+            data=json.dumps({"prediction": label, "confidence": float(probs[top_idx])}, indent=2),
+            file_name="diagnosis.json",
+            mime="application/json",
+        )
+    with tab_meta:
+        st.json({"weights_source": "GitHub Releases (best.weights.h5)", "opacity": alpha, "classes": CLASSES})
 else:
-    st.info("Upload a leaf image to start diagnosis.")
+    st.info("Upload a leaf image in the sidebar to run classification, Grad-CAM, and care recommendations.")

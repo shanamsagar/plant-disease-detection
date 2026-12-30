@@ -119,8 +119,11 @@ def load_weights_model() -> keras.Model:
     x = layers.Dropout(0.2)(x)
     outputs = layers.Dense(len(CLASSES), activation="softmax")(x)
     model = keras.Model(inputs, outputs)
-    if weights_path.exists():
-        model.load_weights(str(weights_path))
+    if not weights_path.exists():
+        raise RuntimeError(
+            "Model weights are missing; check the weights URL and GITHUB_TOKEN."
+        )
+    model.load_weights(str(weights_path))
     return model
 
 

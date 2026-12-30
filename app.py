@@ -53,7 +53,12 @@ def download_private_asset(token: str, dest: Path, tmp: Path) -> None:
     )
     with urllib.request.urlopen(release_req, timeout=60) as response:
         assets = json.load(response)["assets"]
-    asset = next(item for item in assets if item["name"] == ASSET_NAME)
+    asset = next((item for item in assets if item["name"] == ASSET_NAME), None)
+    if asset is None:
+        raise RuntimeError(
+            f"Asset {ASSET_NAME!r} not found in release {TAG}; "
+            f"found: {[item['name'] for item in assets]}"
+        )
 
     headers["Accept"] = "application/octet-stream"
     asset_req = urllib.request.Request(

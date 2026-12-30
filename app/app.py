@@ -141,12 +141,29 @@ def find_last_conv_layer(model: keras.Model):
     raise LookupError("No Conv2D or out_relu layer found for Grad-CAM.")
 
 
+def prepare_image(model: keras.Model, rgb_img: np.ndarray) -> np.ndarray:
+    """Use MobileNet preprocessing only for a MobileNet-backed model."""
+    is_mobilenet = any(
+        isinstance(layer, keras.Model) and "mobilenet" in layer.name.lower()
+        for layer in model.layers
+    )
+    is_mobilenet = is_mobilenet or any(
+        "mobilenet" in layer.name.lower()
+        for layer in model.layers
+        if hasattr(layer, "name")
+    )
+    if is_mobilenet:
+        image = keras.applications.mobilenet_v2.preprocess_input(
+            rgb_img.astype(np.float32)
+        )
+    else:
+        image = rgb_img.astype(np.float32)
+    return np.expand_dims(image, 0)
+
+
 def make_gradcam_overlay(model: keras.Model, rgb_img: np.ndarray, class_idx: int, alpha: float) -> np.ndarray:
     container, target_layer = find_last_conv_layer(model)
-    batch = np.expand_dims(
-        keras.applications.mobilenet_v2.preprocess_input(rgb_img.astype(np.float32)),
-        0,
-    )
+    batch = prepare_image(model, rgb_img)
 
     if container is model:
         grad_model = keras.Model(model.inputs, [target_layer.output, model.output])
@@ -199,10 +216,7 @@ k4.metric("Weights", weights_status)
 if uploaded:
     pil_img = Image.open(uploaded).convert("RGB").resize((224, 224))
     rgb_img = np.asarray(pil_img, dtype=np.uint8)
-    batch = np.expand_dims(
-        keras.applications.mobilenet_v2.preprocess_input(rgb_img.astype(np.float32)),
-        0,
-    )
+    batch = prepare_image(model, rgb_img)
     probs = model.predict(batch, verbose=0)[0]
     top_idx = int(np.argmax(probs))
     label = CLASSES[top_idx]

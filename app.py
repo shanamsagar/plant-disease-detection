@@ -9,6 +9,8 @@ import json
 
 st.set_page_config(page_title="Plant Disease Detection", page_icon="🌱", layout="wide")
 
+MODEL_PATH = "models/best.keras"
+
 CLASSES = ["Apple Scab", "Tomato Late Blight", "Corn Common Rust", "Healthy"]
 RECOMMENDATIONS = {
     "Apple Scab": "1. Remove and destroy fallen leaves in autumn. 2. Prune for airflow. 3. Apply a labeled fungicide early in the season if needed.",
@@ -18,7 +20,7 @@ RECOMMENDATIONS = {
 }
 
 def download_model_if_needed():
-    model_path = "models/best.keras"
+    model_path = MODEL_PATH
     if not os.path.exists(model_path):
         os.makedirs("models", exist_ok=True)
         model_url = st.secrets.get("MODEL_URL")

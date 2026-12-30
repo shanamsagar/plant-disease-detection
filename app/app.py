@@ -89,18 +89,19 @@ def model_tag(url: str) -> str:
 def load_weights_model() -> tuple[keras.Model, str]:
     url = get_secret_or_env("MODEL_URL")
     token = get_secret_or_env("GITHUB_TOKEN")
+    root = Path(__file__).resolve().parent.parent
     local_candidates = [
-        Path("models/leafguard.keras"),
+        root / "models" / "leafguard.keras",
         Path("/tmp/leafguard.keras"),
     ]
 
     model_path = next(
-        (p for p in local_candidates if p.exists() and p.stat().st_size > 100_000),
+        (p for p in local_candidates if p.exists() and p.stat().st_size > 1024),
         None,
     )
     if model_path is None and url:
         target = Path(f"/tmp/leafguard-{model_tag(url)}.keras")
-        if not target.exists() or target.stat().st_size < 100_000:
+        if not target.exists() or target.stat().st_size < 1024:
             download_model(url, token, target)
         model_path = target
 

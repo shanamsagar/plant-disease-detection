@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 import cv2
+import h5py
 import keras
 from keras import layers
 import numpy as np
@@ -39,7 +40,20 @@ def load_weights_model() -> keras.Model:
     if not WEIGHTS_PATH.exists():
         st.error(f"Model weights not found at {WEIGHTS_PATH}")
         st.stop()
-    model.load_weights(str(WEIGHTS_PATH))
+    try:
+        model.load_weights(str(WEIGHTS_PATH))
+    except Exception as exc:
+        st.error(f"load_weights failed: {exc}")
+        try:
+            with h5py.File(WEIGHTS_PATH, "r") as weights_file:
+                st.write("Saved top-level groups:", list(weights_file.keys()))
+                if "layers" in weights_file:
+                    st.write("Saved layers:", list(weights_file["layers"].keys()))
+        except Exception as h5py_exc:
+            st.error(f"Could not inspect weights file: {h5py_exc}")
+        st.write("Model layers:", [layer.name for layer in model.layers][-8:])
+        st.write("CLASSES:", len(CLASSES))
+        st.stop()
     return model
 
 
